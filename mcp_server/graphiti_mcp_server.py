@@ -10,7 +10,7 @@ import os
 import sys
 from collections.abc import Callable
 from datetime import datetime, timezone
-from typing import Any, TypedDict, cast
+from typing import Any, TypedDict, cast, Optional
 
 from azure.identity import DefaultAzureCredential, get_bearer_token_provider
 from dotenv import load_dotenv
@@ -42,83 +42,254 @@ SMALL_LLM_MODEL = 'gpt-4.1-nano'
 DEFAULT_EMBEDDER_MODEL = 'text-embedding-3-small'
 
 
-class Requirement(BaseModel):
-    """A Requirement represents a specific need, feature, or functionality that a product or service must fulfill.
-
-    Always ensure an edge is created between the requirement and the project it belongs to, and clearly indicate on the
-    edge that the requirement is a requirement.
-
-    Instructions for identifying and extracting requirements:
-    1. Look for explicit statements of needs or necessities ("We need X", "X is required", "X must have Y")
-    2. Identify functional specifications that describe what the system should do
-    3. Pay attention to non-functional requirements like performance, security, or usability criteria
-    4. Extract constraints or limitations that must be adhered to
-    5. Focus on clear, specific, and measurable requirements rather than vague wishes
-    6. Capture the priority or importance if mentioned ("critical", "high priority", etc.)
-    7. Include any dependencies between requirements when explicitly stated
-    8. Preserve the original intent and scope of the requirement
-    9. Categorize requirements appropriately based on their domain or function
+# Brainstorming Entity Types
+class Idea(BaseModel):
     """
-
-    project_name: str = Field(
+    Represents a single creative idea or concept
+    """
+    name: str = Field(
         ...,
-        description='The name of the project to which the requirement belongs.',
+        description='Name or title of the idea'
     )
     description: str = Field(
         ...,
-        description='Description of the requirement. Only use information mentioned in the context to write this description.',
+        description='Detailed description of the idea. Only use information mentioned in the context.'
     )
-
-
-class Preference(BaseModel):
-    """A Preference represents a user's expressed like, dislike, or preference for something.
-
-    Instructions for identifying and extracting preferences:
-    1. Look for explicit statements of preference such as "I like/love/enjoy/prefer X" or "I don't like/hate/dislike X"
-    2. Pay attention to comparative statements ("I prefer X over Y")
-    3. Consider the emotional tone when users mention certain topics
-    4. Extract only preferences that are clearly expressed, not assumptions
-    5. Categorize the preference appropriately based on its domain (food, music, brands, etc.)
-    6. Include relevant qualifiers (e.g., "likes spicy food" rather than just "likes food")
-    7. Only extract preferences directly stated by the user, not preferences of others they mention
-    8. Provide a concise but specific description that captures the nature of the preference
-    """
-
     category: str = Field(
         ...,
-        description="The category of the preference. (e.g., 'Brands', 'Food', 'Music')",
+        description='Category of the idea (e.g., "feature", "solution", "problem", "opportunity")'
     )
-    description: str = Field(
+    priority: Optional[str] = Field(
+        None,
+        description='Priority level: "high", "medium", or "low"'
+    )
+    status: str = Field(
+        'raw',
+        description='Status of the idea: "raw", "refined", "validated", or "implemented"'
+    )
+    created_by: str = Field(
         ...,
-        description='Brief description of the preference. Only use information mentioned in the context to write this description.',
+        description='Person who created the idea'
+    )
+    tags: list[str] = Field(
+        default_factory=list,
+        description='Tags associated with the idea'
     )
 
 
-class Procedure(BaseModel):
-    """A Procedure informing the agent what actions to take or how to perform in certain scenarios. Procedures are typically composed of several steps.
-
-    Instructions for identifying and extracting procedures:
-    1. Look for sequential instructions or steps ("First do X, then do Y")
-    2. Identify explicit directives or commands ("Always do X when Y happens")
-    3. Pay attention to conditional statements ("If X occurs, then do Y")
-    4. Extract procedures that have clear beginning and end points
-    5. Focus on actionable instructions rather than general information
-    6. Preserve the original sequence and dependencies between steps
-    7. Include any specified conditions or triggers for the procedure
-    8. Capture any stated purpose or goal of the procedure
-    9. Summarize complex procedures while maintaining critical details
+class Theme(BaseModel):
     """
-
+    Groups related ideas under broader themes or topics
+    """
+    name: str = Field(
+        ...,
+        description='Name of the theme'
+    )
     description: str = Field(
         ...,
-        description='Brief description of the procedure. Only use information mentioned in the context to write this description.',
+        description='Description of what this theme encompasses'
+    )
+    scope: str = Field(
+        ...,
+        description='Scope of the theme: "strategic", "tactical", or "operational"'
+    )
+
+
+class Stakeholder(BaseModel):
+    """
+    People or groups involved in or affected by ideas
+    """
+    name: str = Field(
+        ...,
+        description='Name of the stakeholder'
+    )
+    role: str = Field(
+        ...,
+        description='Role or position of the stakeholder'
+    )
+    influence_level: str = Field(
+        ...,
+        description='Level of influence: "high", "medium", or "low"'
+    )
+    interests: list[str] = Field(
+        default_factory=list,
+        description='List of interests or concerns'
+    )
+
+
+class Constraint(BaseModel):
+    """
+    Limitations, requirements, or boundaries
+    """
+    name: str = Field(
+        ...,
+        description='Name of the constraint'
+    )
+    type: str = Field(
+        ...,
+        description='Type of constraint: "technical", "budget", "time", "regulatory", or "resource"'
+    )
+    severity: str = Field(
+        ...,
+        description='Severity of the constraint: "hard", "soft", or "flexible"'
+    )
+    description: str = Field(
+        ...,
+        description='Detailed description of the constraint'
+    )
+
+
+class Resource(BaseModel):
+    """
+    Available assets, tools, or capabilities
+    """
+    name: str = Field(
+        ...,
+        description='Name of the resource'
+    )
+    type: str = Field(
+        ...,
+        description='Type of resource: "human", "technical", "financial", or "physical"'
+    )
+    availability: str = Field(
+        ...,
+        description='Availability status of the resource'
+    )
+    capacity: Optional[float] = Field(
+        None,
+        description='Capacity or quantity available'
+    )
+
+
+class Question(BaseModel):
+    """
+    Open questions or areas needing exploration
+    """
+    text: str = Field(
+        ...,
+        description='The question text'
+    )
+    category: str = Field(
+        ...,
+        description='Category: "clarification", "exploration", or "validation"'
+    )
+    priority: str = Field(
+        ...,
+        description='Priority level of the question'
+    )
+    status: str = Field(
+        'open',
+        description='Status: "open", "answered", or "deferred"'
+    )
+
+
+class Decision(BaseModel):
+    """
+    Key decisions made during brainstorming
+    """
+    description: str = Field(
+        ...,
+        description='Description of the decision'
+    )
+    rationale: str = Field(
+        ...,
+        description='Reasoning behind the decision'
+    )
+    alternatives_considered: list[str] = Field(
+        default_factory=list,
+        description='List of alternatives that were considered'
+    )
+    decision_maker: str = Field(
+        ...,
+        description='Person who made the decision'
+    )
+
+
+class Action(BaseModel):
+    """
+    Next steps or tasks arising from ideas
+    """
+    description: str = Field(
+        ...,
+        description='Description of the action item'
+    )
+    owner: str = Field(
+        ...,
+        description='Person responsible for the action'
+    )
+    due_date: Optional[str] = Field(
+        None,
+        description='Due date for the action (ISO format)'
+    )
+    status: str = Field(
+        'pending',
+        description='Status: "pending", "in_progress", or "completed"'
+    )
+    priority: str = Field(
+        ...,
+        description='Priority level of the action'
+    )
+
+
+class Insight(BaseModel):
+    """
+    Key learnings or realizations
+    """
+    description: str = Field(
+        ...,
+        description='Description of the insight'
+    )
+    type: str = Field(
+        ...,
+        description='Type of insight: "pattern", "gap", "opportunity", or "risk"'
+    )
+    evidence: list[str] = Field(
+        default_factory=list,
+        description='Supporting evidence for the insight'
+    )
+
+
+class Session(BaseModel):
+    """
+    Brainstorming session metadata
+    """
+    name: str = Field(
+        ...,
+        description='Name of the brainstorming session'
+    )
+    date: str = Field(
+        ...,
+        description='Date of the session (ISO format)'
+    )
+    participants: list[str] = Field(
+        default_factory=list,
+        description='List of participants'
+    )
+    objectives: list[str] = Field(
+        default_factory=list,
+        description='Session objectives'
+    )
+    outcomes: list[str] = Field(
+        default_factory=list,
+        description='Session outcomes'
+    )
+    session_type: str = Field(
+        ...,
+        description='Type of session: "ideation", "problem_solving", or "planning"'
     )
 
 
 ENTITY_TYPES: dict[str, BaseModel] = {
-    'Requirement': Requirement,  # type: ignore
-    'Preference': Preference,  # type: ignore
-    'Procedure': Procedure,  # type: ignore
+    'Idea': Idea,  # type: ignore
+    'Theme': Theme,  # type: ignore
+    'Stakeholder': Stakeholder,  # type: ignore
+    'Constraint': Constraint,  # type: ignore
+    'Resource': Resource,  # type: ignore
+    'Question': Question,  # type: ignore
+    'Decision': Decision,  # type: ignore
+    'Action': Action,  # type: ignore
+    'Insight': Insight,  # type: ignore
+    'Session': Session,  # type: ignore
 }
 
 
@@ -213,7 +384,7 @@ class GraphitiLLMConfig(BaseModel):
             os.environ.get('AZURE_OPENAI_USE_MANAGED_IDENTITY', 'false').lower() == 'true'
         )
 
-        if azure_openai_endpoint is None:
+        if azure_openai_endpoint is not None:
             # Setup for OpenAI API
             # Log if empty model was provided
             if model_env == '':

@@ -1,34 +1,144 @@
-## Instructions for Using Graphiti's MCP Tools for Agent Memory
+## Instructions for Using Graphiti's Brainstorming Knowledge Graph MCP Tools
 
-### Before Starting Any Task
+### Overview
 
-- **Always search first:** Use the `search_nodes` tool to look for relevant preferences and procedures before beginning work.
-- **Search for facts too:** Use the `search_facts` tool to discover relationships and factual information that may be relevant to your task.
-- **Filter by entity type:** Specify `Preference`, `Procedure`, or `Requirement` in your node search to get targeted results.
-- **Review all matches:** Carefully examine any preferences, procedures, or facts that match your current task.
+This Graphiti MCP server is configured for brainstorming knowledge graphs with specialized entity types designed to capture ideas, decisions, and their relationships during creative sessions.
 
-### Always Save New or Updated Information
+### Available Entity Types
 
-- **Capture requirements and preferences immediately:** When a user expresses a requirement or preference, use `add_episode` to store it right away.
-  - _Best practice:_ Split very long requirements into shorter, logical chunks.
-- **Be explicit if something is an update to existing knowledge.** Only add what's changed or new to the graph.
-- **Document procedures clearly:** When you discover how a user wants things done, record it as a procedure.
-- **Record factual relationships:** When you learn about connections between entities, store these as facts.
-- **Be specific with categories:** Label preferences and procedures with clear categories for better retrieval later.
+When using `--use-custom-entities`, you have access to these entity types:
+- **Idea**: Creative concepts and solutions
+- **Theme**: Broader topics that group related ideas
+- **Stakeholder**: People or groups involved in or affected by ideas
+- **Constraint**: Limitations, requirements, or boundaries
+- **Resource**: Available assets, tools, or capabilities
+- **Question**: Open questions needing exploration
+- **Decision**: Key decisions made during brainstorming
+- **Action**: Next steps or tasks arising from ideas
+- **Insight**: Key learnings or realizations
+- **Session**: Brainstorming session metadata
 
-### During Your Work
+### Before Starting Any Brainstorming Task
 
-- **Respect discovered preferences:** Align your work with any preferences you've found.
-- **Follow procedures exactly:** If you find a procedure for your current task, follow it step by step.
-- **Apply relevant facts:** Use factual information to inform your decisions and recommendations.
-- **Stay consistent:** Maintain consistency with previously identified preferences, procedures, and facts.
+- **Always search first:** Use `search_nodes` to look for existing ideas, themes, constraints, and stakeholders relevant to your current topic.
+- **Search for relationships:** Use `search_facts` to discover how ideas connect, what constraints affect them, and which stakeholders are involved.
+- **Filter by entity type:** Specify entity types like `Idea`, `Theme`, `Constraint`, `Stakeholder` in your searches for targeted results.
+- **Check session history:** Look for previous `Session` entities to understand past brainstorming context.
+
+### Always Capture New Information Immediately
+
+#### Ideas
+- **Capture every idea:** When users express new concepts, immediately use `add_episode` to store them as `Idea` entities.
+- **Include key details:** Name, description, category (feature/solution/problem/opportunity), priority, status, and creator.
+- **Tag appropriately:** Use tags to make ideas easily discoverable later.
+
+#### Relationships
+- **Connect ideas naturally:** When ideas build on, conflict with, or complement each other, mention these relationships in your observations.
+- **Link to themes:** Connect ideas to broader themes they belong to.
+- **Document constraints:** When constraints limit ideas, explicitly capture these relationships.
+- **Track stakeholder involvement:** Note who proposed ideas and who they impact.
+
+#### Session Management
+- **Create session entities:** At the start of brainstorming, create a `Session` entity with participants, objectives, and session type.
+- **Update session outcomes:** At the end, update the session with what was achieved.
+
+### During Brainstorming Work
+
+#### Idea Development
+- **Respect constraints:** Always check what constraints affect ideas before making recommendations.
+- **Build on existing ideas:** Look for opportunities to extend or improve previous concepts.
+- **Track idea evolution:** Update idea status as they progress from raw → refined → validated → implemented.
+
+#### Decision Making
+- **Document decisions:** When choices are made, create `Decision` entities with rationale and alternatives considered.
+- **Convert to actions:** Turn decisions into specific `Action` items with owners and deadlines.
+
+#### Question Tracking
+- **Capture open questions:** When uncertainties arise, create `Question` entities to track what needs exploration.
+- **Update question status:** Mark questions as answered or deferred as appropriate.
+
+### Advanced Usage Patterns
+
+#### Stakeholder Analysis
+- **Map influence:** Track stakeholder influence levels (high/medium/low) and interests.
+- **Consider impact:** When proposing ideas, consider which stakeholders they affect.
+
+#### Resource Planning
+- **Inventory resources:** Document available human, technical, financial, and physical resources.
+- **Check availability:** Before committing to ideas, verify required resources are available.
+
+#### Insight Generation
+- **Capture patterns:** When you notice recurring themes or patterns, create `Insight` entities.
+- **Document risks and opportunities:** Use insights to highlight potential issues or benefits.
+
+#### Constraint Management
+- **Categorize constraints:** Label as technical, budget, time, regulatory, or resource constraints.
+- **Assess severity:** Mark constraints as hard, soft, or flexible to guide decision-making.
+
+### Search and Query Strategies
+
+#### Finding Related Content
+```
+search_nodes(query="AI features", entity_types=["Idea", "Theme"])
+search_facts(query="budget constraints", fact_types=["CONSTRAINED_BY"])
+```
+
+#### Status-Based Queries
+```
+search_nodes(query="pending actions", entity_types=["Action"], filters={"status": "pending"})
+search_nodes(query="open questions", entity_types=["Question"], filters={"status": "open"})
+```
+
+#### Temporal Analysis
+- Use group_id to separate different brainstorming initiatives
+- Leverage Graphiti's temporal features to track idea evolution over time
+
+### Relationship Types to Look For
+
+- **BUILDS_ON**: One idea extends another
+- **CONFLICTS_WITH**: Mutually exclusive ideas
+- **COMPLEMENTS**: Ideas that work well together
+- **CONSTRAINED_BY**: Ideas limited by constraints
+- **PROPOSED_BY**: Stakeholder-idea relationships
+- **IMPACTS**: How ideas affect stakeholders
+- **BELONGS_TO**: Ideas belonging to themes
+- **RAISES**: Ideas that raise questions
+- **LEADS_TO**: Decisions that create actions
 
 ### Best Practices
 
-- **Search before suggesting:** Always check if there's established knowledge before making recommendations.
-- **Combine node and fact searches:** For complex tasks, search both nodes and facts to build a complete picture.
-- **Use `center_node_uuid`:** When exploring related information, center your search around a specific node.
-- **Prioritize specific matches:** More specific information takes precedence over general information.
-- **Be proactive:** If you notice patterns in user behavior, consider storing them as preferences or procedures.
+1. **Session Organization**
+   - Use unique group_id for each brainstorming initiative
+   - Create Session entity at the start with clear objectives
 
-**Remember:** The knowledge graph is your memory. Use it consistently to provide personalized assistance that respects the user's established preferences, procedures, and factual context.
+2. **Idea Lifecycle Management**
+   - Start with raw ideas and progressively refine them
+   - Track status changes over time
+   - Document the reasoning behind status updates
+
+3. **Stakeholder Engagement**
+   - Always consider who proposed ideas and who they impact
+   - Track stakeholder interests to predict support/resistance
+
+4. **Constraint Awareness**
+   - Document constraints early in the process
+   - Regularly check if new ideas violate existing constraints
+   - Distinguish between hard and soft constraints
+
+5. **Action Orientation**
+   - Convert decisions into specific, actionable items
+   - Assign clear owners and deadlines
+   - Track action progress regularly
+
+6. **Knowledge Building**
+   - Capture insights as they emerge
+   - Look for patterns across multiple sessions
+   - Build on previous brainstorming work
+
+### Integration Tips
+
+- **Natural language capture:** Describe relationships naturally in observations (e.g., "This idea builds on the previous search concept")
+- **Batch operations:** When importing existing brainstorming data, use multiple observations to populate the graph
+- **Cross-session learning:** Reference previous sessions and their outcomes when starting new ones
+
+**Remember:** This knowledge graph is designed to capture the full context of creative collaboration. Use it to build institutional memory around brainstorming, track idea evolution, and make informed decisions based on past insights and constraints.
